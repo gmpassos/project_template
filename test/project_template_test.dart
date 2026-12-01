@@ -12,8 +12,10 @@ import 'project_template_test_helper.dart';
 void main() {
   test('Template.version matches pubspec.yaml', () {
     var pubspec = File('pubspec.yaml').readAsStringSync();
-    var match =
-        RegExp(r'^version:\s*(\S+)', multiLine: true).firstMatch(pubspec);
+    var match = RegExp(
+      r'^version:\s*(\S+)',
+      multiLine: true,
+    ).firstMatch(pubspec);
     expect(match, isNotNull);
     expect(Template.version, equals(match!.group(1)));
   });
@@ -31,44 +33,58 @@ void main() {
 
       expect(templateEntry.isEqualsDirectoryAndName('foo', 'file.txt'), isTrue);
       expect(
-          templateEntry.isEqualsDirectoryAndName(['foo'], 'file.txt'), isTrue);
+        templateEntry.isEqualsDirectoryAndName(['foo'], 'file.txt'),
+        isTrue,
+      );
 
       expect(templateEntry.isEqualsDirectoryAndName('', 'file.txt'), isFalse);
       expect(templateEntry.isEqualsDirectoryAndName([''], 'file.txt'), isFalse);
       expect(templateEntry.isEqualsDirectoryAndName('x', 'file.txt'), isFalse);
       expect(
-          templateEntry.isEqualsDirectoryAndName(['x'], 'file.txt'), isFalse);
+        templateEntry.isEqualsDirectoryAndName(['x'], 'file.txt'),
+        isFalse,
+      );
 
       expect(templateEntry.isRootEntry, isFalse);
 
       expect(
-          templateEntry.toJson(),
-          equals({
-            'directory': 'foo',
-            'name': 'file.txt',
-            'type': 'text',
-            'encode': 'text',
-            'content': 'Hello!',
-          }));
+        templateEntry.toJson(),
+        equals({
+          'directory': 'foo',
+          'name': 'file.txt',
+          'type': 'text',
+          'encode': 'text',
+          'content': 'Hello!',
+        }),
+      );
 
       expect(
-          templateEntry.toJsonEncoded(),
-          equals(
-              '{"directory":"foo","name":"file.txt","type":"text","encode":"text","content":"Hello!"}'));
+        templateEntry.toJsonEncoded(),
+        equals(
+          '{"directory":"foo","name":"file.txt","type":"text","encode":"text","content":"Hello!"}',
+        ),
+      );
 
-      expect(templateEntry.toYAMLEncoded(), equals('''
+      expect(
+        templateEntry.toYAMLEncoded(),
+        equals('''
 directory: "foo"
 name: "file.txt"
 type: "text"
 encode: "text"
 content: "Hello!"
-'''));
+'''),
+      );
 
-      expect(TemplateEntry.fromJson(templateEntry.toJson()),
-          equals(templateEntry));
+      expect(
+        TemplateEntry.fromJson(templateEntry.toJson()),
+        equals(templateEntry),
+      );
 
-      expect(TemplateEntry.fromJsonEncoded(templateEntry.toJsonEncoded()),
-          equals(templateEntry));
+      expect(
+        TemplateEntry.fromJsonEncoded(templateEntry.toJsonEncoded()),
+        equals(templateEntry),
+      );
 
       expect(TemplateEntry.from(templateEntry.toJson()), equals(templateEntry));
     });
@@ -87,50 +103,61 @@ content: "Hello!"
 
       expect(templateEntry.isEqualsDirectoryAndName('x', 'file.txt'), isFalse);
       expect(
-          templateEntry.isEqualsDirectoryAndName(['x'], 'file.txt'), isFalse);
+        templateEntry.isEqualsDirectoryAndName(['x'], 'file.txt'),
+        isFalse,
+      );
 
       expect(templateEntry.isRootEntry, isTrue);
 
       expect(
-          templateEntry.toJson(),
-          equals({
-            'directory': '',
-            'name': 'file.txt',
-            'type': 'text',
-            'encode': 'text',
-            'content': 'Hello!',
-          }));
+        templateEntry.toJson(),
+        equals({
+          'directory': '',
+          'name': 'file.txt',
+          'type': 'text',
+          'encode': 'text',
+          'content': 'Hello!',
+        }),
+      );
 
       expect(
-          templateEntry.toJsonEncoded(),
-          equals(
-              '{"directory":"","name":"file.txt","type":"text","encode":"text","content":"Hello!"}'));
+        templateEntry.toJsonEncoded(),
+        equals(
+          '{"directory":"","name":"file.txt","type":"text","encode":"text","content":"Hello!"}',
+        ),
+      );
     });
 
     test('contentBase64', () {
-      var templateEntry = TemplateEntry.contentBase64('foo', 'file.txt', 'raw',
-          dart_convert.base64.encode(dart_convert.utf8.encode('Hello!!!')));
+      var templateEntry = TemplateEntry.contentBase64(
+        'foo',
+        'file.txt',
+        'raw',
+        dart_convert.base64.encode(dart_convert.utf8.encode('Hello!!!')),
+      );
       expect(
-          templateEntry.toJson(),
-          equals({
-            'directory': 'foo',
-            'name': 'file.txt',
-            'type': 'raw',
-            'encode': 'base64',
-            'content': 'SGVsbG8hISE=',
-          }));
+        templateEntry.toJson(),
+        equals({
+          'directory': 'foo',
+          'name': 'file.txt',
+          'type': 'raw',
+          'encode': 'base64',
+          'content': 'SGVsbG8hISE=',
+        }),
+      );
     });
 
     test('resolve', () {
-      var templateEntry = TemplateEntry('foo', 'file-___ID___.txt', 'text',
-          'Title: ___doc/title___\n___doc/desc___');
+      var templateEntry = TemplateEntry(
+        'foo',
+        'file-___ID___.txt',
+        'text',
+        'Title: ___doc/title___\n___doc/desc___',
+      );
 
       var variables = {
         'ID': 123,
-        'doc': {
-          'title': 'WOW!',
-          'desc': 'Some desc...',
-        }
+        'doc': {'title': 'WOW!', 'desc': 'Some desc...'},
       };
       var map = templateEntry.resolveToJsonMap(variables);
 
@@ -139,8 +166,9 @@ content: "Hello!"
         'name': 'file-123.txt',
         'type': 'text',
         'encode': 'text',
-        'content': 'Title: WOW!\n'
-            'Some desc...'
+        'content':
+            'Title: WOW!\n'
+            'Some desc...',
       };
 
       expect(map, equals(expectedJson));
@@ -176,44 +204,52 @@ content: "Hello!"
 
       expect(template.entries.length, equals(3));
 
-      expect(template.entriesPaths,
-          equals({'root.txt', 'foo/file1.txt', 'foo/file2.txt'}));
+      expect(
+        template.entriesPaths,
+        equals({'root.txt', 'foo/file1.txt', 'foo/file2.txt'}),
+      );
 
       expect(template.getEntryByPath('root.txt')!.path, equals('root.txt'));
-      expect(template.getEntryByPath('foo/file1.txt')!.path,
-          equals('foo/file1.txt'));
-      expect(template.getEntryByPath('foo/file2.txt')!.path,
-          equals('foo/file2.txt'));
+      expect(
+        template.getEntryByPath('foo/file1.txt')!.path,
+        equals('foo/file1.txt'),
+      );
+      expect(
+        template.getEntryByPath('foo/file2.txt')!.path,
+        equals('foo/file2.txt'),
+      );
 
       expect(template.getEntryByPath('foo/file3.txt'), isNull);
 
       expect(
-          template.toJsonMap(),
-          equals([
-            {
-              'directory': '',
-              'name': 'root.txt',
-              'type': 'text',
-              'encode': 'text',
-              'content': 'Hi!'
-            },
-            {
-              'directory': 'foo',
-              'name': 'file1.txt',
-              'type': 'text',
-              'encode': 'text',
-              'content': 'Hello!'
-            },
-            {
-              'directory': 'foo',
-              'name': 'file2.txt',
-              'type': 'text',
-              'encode': 'text',
-              'content': 'World!'
-            }
-          ]));
+        template.toJsonMap(),
+        equals([
+          {
+            'directory': '',
+            'name': 'root.txt',
+            'type': 'text',
+            'encode': 'text',
+            'content': 'Hi!',
+          },
+          {
+            'directory': 'foo',
+            'name': 'file1.txt',
+            'type': 'text',
+            'encode': 'text',
+            'content': 'Hello!',
+          },
+          {
+            'directory': 'foo',
+            'name': 'file2.txt',
+            'type': 'text',
+            'encode': 'text',
+            'content': 'World!',
+          },
+        ]),
+      );
 
-      var expectedJson = '['
+      var expectedJson =
+          '['
           '{"directory":"","name":"root.txt","type":"text","encode":"text","content":"Hi!"},'
           '{"directory":"foo","name":"file1.txt","type":"text","encode":"text","content":"Hello!"},'
           '{"directory":"foo","name":"file2.txt","type":"text","encode":"text","content":"World!"}'
@@ -225,8 +261,9 @@ content: "Hello!"
       expect(Template.from(template.toJsonEncoded()) == template, isTrue);
 
       expect(
-          Template.from(template.toJsonEncoded()).hashCode == template.hashCode,
-          isTrue);
+        Template.from(template.toJsonEncoded()).hashCode == template.hashCode,
+        isTrue,
+      );
     });
 
     test('basic2', () {
@@ -246,40 +283,50 @@ content: "Hello!"
 
       expect(template.entriesPaths, equals({'foo/file1.txt', 'foo/file2.txt'}));
 
-      expect(template.getEntryByPath('foo/file1.txt')!.path,
-          equals('foo/file1.txt'));
-      expect(template.getEntryByPath('foo/file1.txt')!.contentAsString,
-          equals('Hello!'));
+      expect(
+        template.getEntryByPath('foo/file1.txt')!.path,
+        equals('foo/file1.txt'),
+      );
+      expect(
+        template.getEntryByPath('foo/file1.txt')!.contentAsString,
+        equals('Hello!'),
+      );
 
-      expect(template.getEntryByPath('foo/file2.txt')!.path,
-          equals('foo/file2.txt'));
-      expect(template.getEntryByPath('foo/file2.txt')!.contentAsBytes,
-          equals(dart_convert.utf8.encode('World!')));
+      expect(
+        template.getEntryByPath('foo/file2.txt')!.path,
+        equals('foo/file2.txt'),
+      );
+      expect(
+        template.getEntryByPath('foo/file2.txt')!.contentAsBytes,
+        equals(dart_convert.utf8.encode('World!')),
+      );
 
       expect(template.getEntryByPath('foo/file3.txt'), isNull);
 
       expect(template.mainEntryPath, equals('foo'));
 
       expect(
-          template.toJsonMap(),
-          equals([
-            {
-              'directory': 'foo',
-              'name': 'file1.txt',
-              'type': 'text',
-              'encode': 'text',
-              'content': 'Hello!'
-            },
-            {
-              'directory': 'foo',
-              'name': 'file2.txt',
-              'type': 'text',
-              'encode': 'text',
-              'content': 'World!'
-            }
-          ]));
+        template.toJsonMap(),
+        equals([
+          {
+            'directory': 'foo',
+            'name': 'file1.txt',
+            'type': 'text',
+            'encode': 'text',
+            'content': 'Hello!',
+          },
+          {
+            'directory': 'foo',
+            'name': 'file2.txt',
+            'type': 'text',
+            'encode': 'text',
+            'content': 'World!',
+          },
+        ]),
+      );
 
-      var expectedJson = '['
+      var expectedJson =
+          '['
           '{"directory":"foo","name":"file1.txt","type":"text","encode":"text","content":"Hello!"},'
           '{"directory":"foo","name":"file2.txt","type":"text","encode":"text","content":"World!"}'
           ']';
@@ -290,17 +337,26 @@ content: "Hello!"
       expect(Template.from(template.toJsonEncoded()) == template, isTrue);
 
       expect(
-          Template.from(template.toJsonEncoded()).hashCode == template.hashCode,
-          isTrue);
+        Template.from(template.toJsonEncoded()).hashCode == template.hashCode,
+        isTrue,
+      );
     });
 
     test('resolve', () {
       var template = Template([
         TemplateEntry('', '___root___.txt', 'text', 'Hi!'),
-        TemplateEntry('___pack___', 'file___fid___.txt', 'text',
-            '___hello___ Map: ___map/a___, ___map/b___ ; List: ___list/0___, ___list/1___'),
-        TemplateEntry('', 'project_template.json', 'text',
-            '{"root":{"description": "Root file"}, "pack":{"description": "Pack dir"}}')
+        TemplateEntry(
+          '___pack___',
+          'file___fid___.txt',
+          'text',
+          '___hello___ Map: ___map/a___, ___map/b___ ; List: ___list/0___, ___list/1___',
+        ),
+        TemplateEntry(
+          '',
+          'project_template.json',
+          'text',
+          '{"root":{"description": "Root file"}, "pack":{"description": "Pack dir"}}',
+        ),
       ]);
 
       var variables = {
@@ -313,30 +369,33 @@ content: "Hello!"
       };
 
       expect(
-          template.parseTemplateVariables(),
-          equals({
-            'root',
-            'pack',
-            'fid',
-            'hello',
-            'map/a',
-            'map/b',
-            'list/0',
-            'list/1'
-          }));
+        template.parseTemplateVariables(),
+        equals({
+          'root',
+          'pack',
+          'fid',
+          'hello',
+          'map/a',
+          'map/b',
+          'list/0',
+          'list/1',
+        }),
+      );
 
       expect(
-          template.getManifest(),
-          equals({
-            'root': {'description': 'Root file'},
-            'pack': {'description': 'Pack dir'}
-          }));
+        template.getManifest(),
+        equals({
+          'root': {'description': 'Root file'},
+          'pack': {'description': 'Pack dir'},
+        }),
+      );
 
       expect(template.getNotDefinedVariables(variables), equals([]));
 
       expect(
-          template.getNotDefinedVariables(Map.from(variables)..remove('fid')),
-          equals(['fid']));
+        template.getNotDefinedVariables(Map.from(variables)..remove('fid')),
+        equals(['fid']),
+      );
 
       var map = template.resolveToJsonMap(variables);
 
@@ -346,15 +405,15 @@ content: "Hello!"
           'name': 'foo-project.txt',
           'type': 'text',
           'encode': 'text',
-          'content': 'Hi!'
+          'content': 'Hi!',
         },
         {
           'directory': 'basic',
           'name': 'file123.txt',
           'type': 'text',
           'encode': 'text',
-          'content': 'HI! Map: 1, 2 ; List: 10, 20'
-        }
+          'content': 'HI! Map: 1, 2 ; List: 10, 20',
+        },
       ];
 
       expect(map, equals(expectedJson));
@@ -363,7 +422,9 @@ content: "Hello!"
       print(template.toYAMLEncoded());
       print('---------------------------------------');
 
-      expect(template.toYAMLEncoded(), equals('''
+      expect(
+        template.toYAMLEncoded(),
+        equals('''
 - directory: ""
   name: "___root___.txt"
   type: "text"
@@ -379,7 +440,8 @@ content: "Hello!"
   type: "text"
   encode: "text"
   content: "{\\"root\\":{\\"description\\": \\"Root file\\"}, \\"pack\\":{\\"description\\": \\"Pack dir\\"}}"
-'''));
+'''),
+      );
 
       expect(template.mainEntryPath, equals(''));
 
@@ -415,7 +477,9 @@ content: "Hello!"
       expect(() => TemplateEntry.from(123), throwsA(isA<StateError>()));
 
       expect(
-          () => template.checkDefinedVariables({}), throwsA(isA<StateError>()));
+        () => template.checkDefinedVariables({}),
+        throwsA(isA<StateError>()),
+      );
 
       // Nested variable path through a Map and a List index:
       var resolved = template.resolve({
@@ -445,8 +509,10 @@ content: "Hello!"
       var storage = StorageMemory();
       var saved = await template.saveTo(storage, 'out');
       expect(saved, equals(['out/d/f.txt']));
-      expect(await storage.getFile('out/d', 'f.txt')!.getContentAsString(),
-          equals('F'));
+      expect(
+        await storage.getFile('out/d', 'f.txt')!.getContentAsString(),
+        equals('F'),
+      );
     });
   });
 
@@ -493,7 +559,9 @@ content: "Hello!"
       expect(FileType.getExtensionType('jpg'), equals('image/jpeg'));
 
       expect(
-          FileType.getExtensionType('bin'), equals('application/octet-stream'));
+        FileType.getExtensionType('bin'),
+        equals('application/octet-stream'),
+      );
 
       expect(FileType.byExtension('json').isJsonType, isTrue);
       expect(FileType.byExtension('json').isTextType, isTrue);
@@ -504,10 +572,9 @@ content: "Hello!"
     });
 
     test('zip', () async {
-      var zipFile = File(pack_path.join(
-        getExampleDirectoryPath(),
-        'template-example.zip',
-      ));
+      var zipFile = File(
+        pack_path.join(getExampleDirectoryPath(), 'template-example.zip'),
+      );
 
       var compressed = zipFile.readAsBytesSync();
 
@@ -515,22 +582,22 @@ content: "Hello!"
     });
 
     test('tar+gzip', () async {
-      var tarGzFile = File(pack_path.join(
-        getExampleDirectoryPath(),
-        'template-example.tar.gz',
-      ));
+      var tarGzFile = File(
+        pack_path.join(getExampleDirectoryPath(), 'template-example.tar.gz'),
+      );
 
       var compressed = tarGzFile.readAsBytesSync();
 
       await _testCompressed(
-          compressed, (d) => StorageTarGzip.fromCompressed(d));
+        compressed,
+        (d) => StorageTarGzip.fromCompressed(d),
+      );
     });
 
     test('tar (uncompressed)', () async {
-      var tarGzFile = File(pack_path.join(
-        getExampleDirectoryPath(),
-        'template-example.tar.gz',
-      ));
+      var tarGzFile = File(
+        pack_path.join(getExampleDirectoryPath(), 'template-example.tar.gz'),
+      );
 
       var storage = StorageTarGzip.fromCompressed(tarGzFile.readAsBytesSync());
 
@@ -541,14 +608,20 @@ content: "Hello!"
 
       // Decoding must fall back to plain tar when the data is not Gzip.
       var storage2 = StorageTarGzip.fromCompressed(tarData);
-      expect(storage2.listFilesPaths()..sort(),
-          equals(storage.listFilesPaths()..sort()));
+      expect(
+        storage2.listFilesPaths()..sort(),
+        equals(storage.listFilesPaths()..sort()),
+      );
 
       var readme = storage2.getFile('___project_name_dir___', 'README.md')!;
-      var readmeOriginal =
-          storage.getFile('___project_name_dir___', 'README.md')!;
-      expect(await readme.getContentAsString(),
-          equals(await readmeOriginal.getContentAsString()));
+      var readmeOriginal = storage.getFile(
+        '___project_name_dir___',
+        'README.md',
+      )!;
+      expect(
+        await readme.getContentAsString(),
+        equals(await readmeOriginal.getContentAsString()),
+      );
     });
 
     test('zip/tar+gzip compression levels', () async {
@@ -559,15 +632,21 @@ content: "Hello!"
       for (var level in [-1, 0, 1, 9]) {
         var zip = await storage.compress(compressionLevel: level);
         var storage2 = StorageZip.fromCompressed(zip);
-        expect(storage2.listFilesPaths()..sort(),
-            equals(['dir/a.txt', 'dir/sub/b.txt']),
-            reason: 'Zip level: $level');
-        expect(await storage2.getFile('dir/sub', 'b.txt')!.getContentAsString(),
-            equals('Hello B'));
+        expect(
+          storage2.listFilesPaths()..sort(),
+          equals(['dir/a.txt', 'dir/sub/b.txt']),
+          reason: 'Zip level: $level',
+        );
+        expect(
+          await storage2.getFile('dir/sub', 'b.txt')!.getContentAsString(),
+          equals('Hello B'),
+        );
       }
 
-      expect(() => storage.compress(compressionLevel: 10),
-          throwsA(isA<StateError>()));
+      expect(
+        () => storage.compress(compressionLevel: 10),
+        throwsA(isA<StateError>()),
+      );
 
       var tarStorage = StorageTarGzip();
       tarStorage.addFile('dir', 'a.txt', 'Hello A' * 100);
@@ -575,14 +654,21 @@ content: "Hello!"
       for (var level in [0, 1, 9]) {
         var data = await tarStorage.compress(compressionLevel: level);
         var storage2 = StorageTarGzip.fromCompressed(data);
-        expect(storage2.listFilesPaths(), equals(['dir/a.txt']),
-            reason: 'Tar+Gzip level: $level');
-        expect(await storage2.getFile('dir', 'a.txt')!.getContentAsString(),
-            equals('Hello A' * 100));
+        expect(
+          storage2.listFilesPaths(),
+          equals(['dir/a.txt']),
+          reason: 'Tar+Gzip level: $level',
+        );
+        expect(
+          await storage2.getFile('dir', 'a.txt')!.getContentAsString(),
+          equals('Hello A' * 100),
+        );
       }
 
-      expect(() => tarStorage.compress(compressionLevel: 10),
-          throwsA(isA<StateError>()));
+      expect(
+        () => tarStorage.compress(compressionLevel: 10),
+        throwsA(isA<StateError>()),
+      );
     });
 
     test('damaged data throws', () async {
@@ -590,9 +676,9 @@ content: "Hello!"
       storage.addFile('dir', 'a.txt', 'Hello A' * 100);
 
       var zip = await storage.compress();
-      var tarGz =
-          await StorageTarGzip.fromArquive(ZipDecoder().decodeBytes(zip))
-              .compress();
+      var tarGz = await StorageTarGzip.fromArquive(
+        ZipDecoder().decodeBytes(zip),
+      ).compress();
 
       // Not an archive at all (e.g. an HTML error page saved as template):
       var html = Uint8List.fromList('<html>Not Found</html>'.codeUnits);
@@ -618,14 +704,18 @@ content: "Hello!"
 
       var fromTar = StorageTarGzip.fromArquive(archive);
       expect(fromTar.listFilesPaths(), equals(['x/y.txt']));
-      expect(await fromTar.getFile('x', 'y.txt')!.getContentAsString(),
-          equals('XY'));
+      expect(
+        await fromTar.getFile('x', 'y.txt')!.getContentAsString(),
+        equals('XY'),
+      );
     });
   });
 }
 
-Future<void> _testCompressed(Uint8List compressedData,
-    StorageCompressed Function(Uint8List data) decompressor) async {
+Future<void> _testCompressed(
+  Uint8List compressedData,
+  StorageCompressed Function(Uint8List data) decompressor,
+) async {
   print('>> compressedData: ${compressedData.length}');
 
   var storage = decompressor(compressedData);
@@ -640,7 +730,7 @@ Future<void> _testCompressed(Uint8List compressedData,
     '___project_name_dir___/analysis_options.yaml',
     '___project_name_dir___/bin/___project_name_dir___.dart',
     '___project_name_dir___/project_template.yaml',
-    '___project_name_dir___/pubspec.yaml'
+    '___project_name_dir___/pubspec.yaml',
   ];
 
   expect(filesPaths, equals(expectedFilesPaths));

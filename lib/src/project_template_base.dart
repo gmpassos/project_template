@@ -11,7 +11,7 @@ import 'project_template_storage.dart';
 /// A Template tree.
 class Template {
   /// The package version (kept in sync with `pubspec.yaml`, checked by test).
-  static const String version = '1.1.2';
+  static const String version = '1.1.3';
 
   final Set<TemplateEntry> _entries = <TemplateEntry>{};
 
@@ -22,8 +22,9 @@ class Template {
   }
 
   static Future<Template> fromFiles(Iterable<FileStorage> files) async {
-    var entriesFutures =
-        files.map((f) async => await TemplateEntry.fromFile(f));
+    var entriesFutures = files.map(
+      (f) async => await TemplateEntry.fromFile(f),
+    );
     var entries = await Future.wait(entriesFutures);
     return Template(entries);
   }
@@ -70,16 +71,25 @@ class Template {
 
     pathParts = TemplateEntry.normalizePathParts(pathParts);
 
-    return getEntryByDirectoryAndName(pathParts, name,
-        alreadyNormalizedDirectory: true);
+    return getEntryByDirectoryAndName(
+      pathParts,
+      name,
+      alreadyNormalizedDirectory: true,
+    );
   }
 
   /// Gets a [TemplateEntry] by [directory] and [name].
-  TemplateEntry? getEntryByDirectoryAndName(dynamic directory, String name,
-      {bool alreadyNormalizedDirectory = false}) {
+  TemplateEntry? getEntryByDirectoryAndName(
+    dynamic directory,
+    String name, {
+    bool alreadyNormalizedDirectory = false,
+  }) {
     for (var e in _entries) {
-      if (e.isEqualsDirectoryAndName(directory, name,
-          alreadyNormalizedDirectory: alreadyNormalizedDirectory)) {
+      if (e.isEqualsDirectoryAndName(
+        directory,
+        name,
+        alreadyNormalizedDirectory: alreadyNormalizedDirectory,
+      )) {
         return e;
       }
     }
@@ -94,9 +104,11 @@ class Template {
     return Template.fromJson(jsonMap);
   }
 
-  /// Resolves template variables to a [JSON] [Map]
-  List<Map<String, String>> resolveToJsonMap(Map<String, dynamic> variables,
-      {Map<String, dynamic>? manifest}) {
+  /// Resolves template variables to a JSON [Map]
+  List<Map<String, String>> resolveToJsonMap(
+    Map<String, dynamic> variables, {
+    Map<String, dynamic>? manifest,
+  }) {
     var manifest = getManifest() ?? <String, dynamic>{};
 
     checkDefinedVariables(variables, manifest: manifest);
@@ -110,20 +122,27 @@ class Template {
 
   /// Throws a [StateError] if not all used variables are defined by [variables].
   /// Calls [getNotDefinedVariables] to determined not defined variables.
-  void checkDefinedVariables(Map<String, dynamic> variables,
-      {Map<String, dynamic>? manifest}) {
-    var notDefinedVariables =
-        getNotDefinedVariables(variables, manifest: manifest);
+  void checkDefinedVariables(
+    Map<String, dynamic> variables, {
+    Map<String, dynamic>? manifest,
+  }) {
+    var notDefinedVariables = getNotDefinedVariables(
+      variables,
+      manifest: manifest,
+    );
     if (notDefinedVariables.isNotEmpty) {
       throw StateError(
-          "Not all template variables are defined: $notDefinedVariables");
+        "Not all template variables are defined: $notDefinedVariables",
+      );
     }
   }
 
   /// Returns a [List] of variables used in the template and not defined at [variables].
   /// Calls [parseTemplateVariables] to determined used variables.
-  List<String> getNotDefinedVariables(Map<String, dynamic> variables,
-      {Map<String, dynamic>? manifest}) {
+  List<String> getNotDefinedVariables(
+    Map<String, dynamic> variables, {
+    Map<String, dynamic>? manifest,
+  }) {
     var parsedVars = parseTemplateVariables();
 
     manifest ??= getManifest() ?? <String, dynamic>{};
@@ -186,8 +205,9 @@ class Template {
         case 'yaml':
           {
             var yaml = loadYaml(content) as YamlMap;
-            map = yaml
-                .map((key, value) => MapEntry<String, dynamic>('$key', value));
+            map = yaml.map(
+              (key, value) => MapEntry<String, dynamic>('$key', value),
+            );
             break;
           }
         case 'json':
@@ -277,8 +297,11 @@ class Template {
         dir = pack_path.join(destinySubPath, dir);
       }
 
-      var savedFile =
-          await storage.saveFileContent(dir, e.name, e.contentAsBytes);
+      var savedFile = await storage.saveFileContent(
+        dir,
+        e.name,
+        e.contentAsBytes,
+      );
 
       if (savedFile != null) {
         savedFiles.add(savedFile);
@@ -339,19 +362,29 @@ class TemplateEntry<D> extends FileType {
   final D content;
 
   TemplateEntry(String directory, this.name, String type, this.content)
-      : directory = isRootDirectory(directory) ? '' : directory,
-        super(type);
+    : directory = isRootDirectory(directory) ? '' : directory,
+      super(type);
 
   /// Constructs with [content] as an encoded Base64.
   static TemplateEntry<Uint8List> contentBase64(
-          String directory, String name, String type, String base64) =>
-      TemplateEntry.contentBytes(
-          directory, name, type, dart_convert.base64.decode(base64));
+    String directory,
+    String name,
+    String type,
+    String base64,
+  ) => TemplateEntry.contentBytes(
+    directory,
+    name,
+    type,
+    dart_convert.base64.decode(base64),
+  );
 
   /// Constructs with [content] as bytes.
   static TemplateEntry<Uint8List> contentBytes(
-          String directory, String name, String type, Uint8List bytes) =>
-      TemplateEntry<Uint8List>(directory, name, type, bytes);
+    String directory,
+    String name,
+    String type,
+    Uint8List bytes,
+  ) => TemplateEntry<Uint8List>(directory, name, type, bytes);
 
   /// Constructs from a dynamic object [o].
   factory TemplateEntry.from(dynamic o) {
@@ -443,8 +476,11 @@ class TemplateEntry<D> extends FileType {
   }
 
   /// Returns `true` if [directory] and [name] matches this instance.
-  bool isEqualsDirectoryAndName(dynamic directory, String name,
-      {bool alreadyNormalizedDirectory = false}) {
+  bool isEqualsDirectoryAndName(
+    dynamic directory,
+    String name, {
+    bool alreadyNormalizedDirectory = false,
+  }) {
     if (this.name != name) return false;
 
     if (directory is Iterable) {
@@ -528,14 +564,19 @@ class TemplateEntry<D> extends FileType {
     return TemplateEntry.fromJson(jsonMap);
   }
 
-  /// Resolves entry variables to a [JSON] [Map]
-  Map<String, String> resolveToJsonMap(Map<String, dynamic> variables,
-      {Map<String, dynamic>? manifest}) {
+  /// Resolves entry variables to a JSON [Map]
+  Map<String, String> resolveToJsonMap(
+    Map<String, dynamic> variables, {
+    Map<String, dynamic>? manifest,
+  }) {
     defaultVarProvider(String varName) => manifest![varName]?['default'];
 
     var map = {
-      'directory':
-          _resolveTemplateString(variables, directory, defaultVarProvider),
+      'directory': _resolveTemplateString(
+        variables,
+        directory,
+        defaultVarProvider,
+      ),
       'name': _resolveTemplateString(variables, name, defaultVarProvider),
       'type': _resolveTemplateString(variables, type, defaultVarProvider),
     };
@@ -546,7 +587,10 @@ class TemplateEntry<D> extends FileType {
     } else {
       map['encode'] = 'text';
       map['content'] = _resolveTemplateString(
-          variables, contentAsString, defaultVarProvider);
+        variables,
+        contentAsString,
+        defaultVarProvider,
+      );
     }
     return map;
   }
@@ -608,8 +652,11 @@ final RegExp _regExpTemplateVar = RegExp(r'___(\w+?(?:/\w+?)*?)___');
 
 typedef _DefaultVarProvider = dynamic Function(String varName);
 
-String? _getVariable(Map<String, dynamic> variables, String varName,
-    _DefaultVarProvider? defaultVarValue) {
+String? _getVariable(
+  Map<String, dynamic> variables,
+  String varName,
+  _DefaultVarProvider? defaultVarValue,
+) {
   defaultVarValue ??= (_) => null;
 
   if (varName.contains('/')) {
@@ -652,8 +699,11 @@ void _parseTemplateVariables(Set<String> variables, String s) {
   });
 }
 
-String _resolveTemplateString(Map<String, dynamic> variables, String s,
-    _DefaultVarProvider? defaultVarValue) {
+String _resolveTemplateString(
+  Map<String, dynamic> variables,
+  String s,
+  _DefaultVarProvider? defaultVarValue,
+) {
   var resolved = s.replaceAllMapped(_regExpTemplateVar, (m) {
     var varName = m.group(1)!;
     var val = _getVariable(variables, varName, defaultVarValue);

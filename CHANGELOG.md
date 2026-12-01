@@ -1,3 +1,12 @@
+## 1.1.3
+
+- `dart format` (tall style, Dart 3.7+ formatter).
+- Fix lints (`strict_top_level_inference`) and unresolved doc references.
+
+- sdk: '>=3.13.0 <4.0.0'
+
+- lints: ^6.1.0
+
 ## 1.1.2
 
 - `StorageTarGzip`: detect Gzip by its magic bytes when decoding.

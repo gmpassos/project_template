@@ -10,18 +10,18 @@ import 'project_template_storage.dart';
 /// - Uses [ZipDecoder] and [ZipEncoder].
 ///
 class StorageZip extends StorageCompressed {
-  static _StorageCompressorZip _instantiateCompressor(s) =>
+  static _StorageCompressorZip _instantiateCompressor(StorageCompressed s) =>
       _StorageCompressorZip(s);
 
   StorageZip() : super(_instantiateCompressor);
 
   /// Constructs a [StorageZip] from a [compressedData] (in `Zip`).
   StorageZip.fromCompressed(Uint8List compressedData)
-      : super(_instantiateCompressor, compressedData: compressedData);
+    : super(_instantiateCompressor, compressedData: compressedData);
 
   /// Constructs a [StorageZip] from a [archive].
   StorageZip.fromArquive(Archive archive)
-      : super(_instantiateCompressor, archive: archive);
+    : super(_instantiateCompressor, archive: archive);
 }
 
 class _StorageCompressorZip extends StorageCompressor {
@@ -34,16 +34,22 @@ class _StorageCompressorZip extends StorageCompressor {
   Archive decompressArquive(Uint8List compressedArquive) =>
       // Strict decoding: since `archive: 4.6.0` damaged data is silently
       // decoded as partial/empty output unless `verify`/`throwOnError` is set.
-      ZipDecoder()
-          .decodeBytes(compressedArquive, verify: true, throwOnError: true);
+      ZipDecoder().decodeBytes(
+        compressedArquive,
+        verify: true,
+        throwOnError: true,
+      );
 
   @override
   bool isValidCompressionLevel(int compressionLevel) =>
       compressionLevel >= 0 && compressionLevel <= 9;
 
   @override
-  List<int> compressArquiveFiles(OutputStream output, int compressionLevel,
-      List<ArchiveFile> arquiveFiles) {
+  List<int> compressArquiveFiles(
+    OutputStream output,
+    int compressionLevel,
+    List<ArchiveFile> arquiveFiles,
+  ) {
     if (compressionLevel < 0) {
       compressionLevel = 0;
     }
@@ -70,18 +76,19 @@ class _StorageCompressorZip extends StorageCompressor {
 /// - If compressed also uses [GZipEncoder] and [GZipDecoder].
 ///
 class StorageTarGzip extends StorageCompressed {
-  static _StorageCompressorTarGzip _instantiateCompressor(s) =>
-      _StorageCompressorTarGzip(s);
+  static _StorageCompressorTarGzip _instantiateCompressor(
+    StorageCompressed s,
+  ) => _StorageCompressorTarGzip(s);
 
   StorageTarGzip() : super(_instantiateCompressor);
 
   /// Constructs a [StorageTarGzip] from a [compressedData] (in `Tar` or `Tar+Gzip`).
   StorageTarGzip.fromCompressed(Uint8List compressedData)
-      : super(_instantiateCompressor, compressedData: compressedData);
+    : super(_instantiateCompressor, compressedData: compressedData);
 
   /// Constructs a [StorageTarGzip] from a [archive].
   StorageTarGzip.fromArquive(Archive archive)
-      : super(_instantiateCompressor, archive: archive);
+    : super(_instantiateCompressor, archive: archive);
 }
 
 class _StorageCompressorTarGzip extends StorageCompressor {
@@ -114,8 +121,11 @@ class _StorageCompressorTarGzip extends StorageCompressor {
       compressionLevel >= 0 && compressionLevel <= 9;
 
   @override
-  List<int> compressArquiveFiles(OutputStream output, int compressionLevel,
-      List<ArchiveFile> arquiveFiles) {
+  List<int> compressArquiveFiles(
+    OutputStream output,
+    int compressionLevel,
+    List<ArchiveFile> arquiveFiles,
+  ) {
     var tarEncoder = TarEncoder();
 
     tarEncoder.start(output);
@@ -144,10 +154,11 @@ abstract class StorageCompressed extends StorageMemory {
   late final StorageCompressor _compressor;
 
   StorageCompressed(
-      StorageCompressor Function(StorageCompressed storage)
-          compressorInstantiator,
-      {Uint8List? compressedData,
-      Archive? archive}) {
+    StorageCompressor Function(StorageCompressed storage)
+    compressorInstantiator, {
+    Uint8List? compressedData,
+    Archive? archive,
+  }) {
     _compressor = compressorInstantiator(this);
 
     if (compressedData != null) {
@@ -197,7 +208,7 @@ abstract class StorageCompressor {
 
   String get algorithm;
 
-  /// Calls [addFile] using [arquiveFile] parameters.
+  /// Calls [StorageMemory.addFile] using [arquiveFile] parameters.
   bool addArquiveFile(ArchiveFile arquiveFile) {
     if (!arquiveFile.isFile) return false;
 
@@ -235,7 +246,8 @@ abstract class StorageCompressor {
   void checkCompressionLevel(int compressionLevel) {
     if (!isValidCompressionLevel(compressionLevel)) {
       throw StateError(
-          "Invalid compression level `$compressionLevel` for `$algorithm` algorithm!");
+        "Invalid compression level `$compressionLevel` for `$algorithm` algorithm!",
+      );
     }
   }
 
@@ -248,6 +260,9 @@ abstract class StorageCompressor {
     return bytes is Uint8List ? bytes : Uint8List.fromList(bytes);
   }
 
-  List<int> compressArquiveFiles(OutputStream output, int compressionLevel,
-      List<ArchiveFile> arquiveFiles);
+  List<int> compressArquiveFiles(
+    OutputStream output,
+    int compressionLevel,
+    List<ArchiveFile> arquiveFiles,
+  );
 }

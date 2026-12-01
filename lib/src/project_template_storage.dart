@@ -71,7 +71,10 @@ abstract class Storage {
   }
 
   FutureOr<String?> saveFileContent(
-      String directoryPath, String name, Uint8List content);
+    String directoryPath,
+    String name,
+    Uint8List content,
+  );
 }
 
 class FileStorage {
@@ -84,7 +87,7 @@ class FileStorage {
   FileStorage.absolute(this.storage, this.directoryAbsolute, this.name);
 
   FileStorage.relative(Storage storage, String directory, String name)
-      : this.absolute(storage, storage.toAbsoluteDirectory(directory), name);
+    : this.absolute(storage, storage.toAbsoluteDirectory(directory), name);
 
   factory FileStorage.fromAbsolutePath(Storage storage, String path) {
     var parts = pack_path.split(path);
@@ -143,8 +146,11 @@ class _MemoryFileStore extends FileStorage {
   final dynamic content;
 
   _MemoryFileStore.relative(
-      super.storage, super.directory, super.name, this.content)
-      : super.relative();
+    super.storage,
+    super.directory,
+    super.name,
+    this.content,
+  ) : super.relative();
 
   // Each getter handles every `content` type directly. They must not delegate
   // to each other for a type the other doesn't handle either: a `List<int>`
@@ -216,7 +222,10 @@ class StorageMemory extends Storage {
 
   @override
   FutureOr<String?> saveFileContent(
-      String directoryPath, String name, Uint8List content) {
+    String directoryPath,
+    String name,
+    Uint8List content,
+  ) {
     var filePath = _resolveFilePath(directoryPath, name);
     var file = _MemoryFileStore.relative(this, directoryPath, name, content);
     _files[filePath] = file;

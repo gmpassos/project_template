@@ -11,7 +11,9 @@ void main() async {
       : Directory('${currentDir.path}/example');
 
   assert(
-      exampleDir.existsSync(), "Can't resolve example directory: $exampleDir");
+    exampleDir.existsSync(),
+    "Can't resolve example directory: $exampleDir",
+  );
 
   var templateDir = 'template-example';
 
