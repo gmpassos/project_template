@@ -89,13 +89,18 @@ class _StorageCompressorTarGzip extends StorageCompressor {
 
   @override
   Archive decompressArquive(Uint8List data) {
-    try {
-      var tarData = GZipDecoder().decodeBytes(data);
-      return TarDecoder().decodeBytes(tarData);
-    } catch (e) {
-      return TarDecoder().decodeBytes(data);
-    }
+    // Detect Gzip by its magic bytes instead of relying on `GZipDecoder`
+    // throwing for non-Gzip input: since `archive: 4.6.0` decoders no longer
+    // throw on damaged/unexpected data by default (they return partial or
+    // empty output), so a plain `Tar` would silently decode to no files.
+    var tarData = _isGzip(data) ? GZipDecoder().decodeBytes(data) : data;
+    return TarDecoder().decodeBytes(tarData);
   }
+
+  /// Returns `true` if [data] starts with the Gzip magic bytes (`0x1f 0x8b`).
+  /// Used by [decompressArquive] to choose between `Tar+Gzip` and plain `Tar`.
+  static bool _isGzip(Uint8List data) =>
+      data.length >= 2 && data[0] == 0x1f && data[1] == 0x8b;
 
   @override
   bool isValidCompressionLevel(int compressionLevel) =>

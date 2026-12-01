@@ -2,6 +2,7 @@ import 'dart:convert' as dart_convert;
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:archive/archive.dart' show ZipDecoder;
 import 'package:path/path.dart' as pack_path;
 import 'package:project_template/project_template.dart';
 import 'package:test/test.dart';
@@ -9,6 +10,14 @@ import 'package:test/test.dart';
 import 'project_template_test_helper.dart';
 
 void main() {
+  test('Template.version matches pubspec.yaml', () {
+    var pubspec = File('pubspec.yaml').readAsStringSync();
+    var match =
+        RegExp(r'^version:\s*(\S+)', multiLine: true).firstMatch(pubspec);
+    expect(match, isNotNull);
+    expect(Template.version, equals(match!.group(1)));
+  });
+
   group('TemplateEntry', () {
     setUp(() {});
 
@@ -458,6 +467,81 @@ content: "Hello!"
 
       await _testCompressed(
           compressed, (d) => StorageTarGzip.fromCompressed(d));
+    });
+
+    test('tar (uncompressed)', () async {
+      var tarGzFile = File(pack_path.join(
+        getExampleDirectoryPath(),
+        'template-example.tar.gz',
+      ));
+
+      var storage = StorageTarGzip.fromCompressed(tarGzFile.readAsBytesSync());
+
+      // `compressionLevel: 0` produces a plain tar, without Gzip.
+      var tarData = await storage.compress(compressionLevel: 0);
+      // A plain tar does not start with the Gzip magic bytes (0x1f 0x8b):
+      expect(tarData.take(2).toList(), isNot(equals([0x1f, 0x8b])));
+
+      // Decoding must fall back to plain tar when the data is not Gzip.
+      var storage2 = StorageTarGzip.fromCompressed(tarData);
+      expect(storage2.listFilesPaths()..sort(),
+          equals(storage.listFilesPaths()..sort()));
+
+      var readme = storage2.getFile('___project_name_dir___', 'README.md')!;
+      var readmeOriginal =
+          storage.getFile('___project_name_dir___', 'README.md')!;
+      expect(await readme.getContentAsString(),
+          equals(await readmeOriginal.getContentAsString()));
+    });
+
+    test('zip/tar+gzip compression levels', () async {
+      var storage = StorageZip();
+      storage.addFile('dir', 'a.txt', 'Hello A' * 100);
+      storage.addFile('dir/sub', 'b.txt', 'Hello B');
+
+      for (var level in [-1, 0, 1, 9]) {
+        var zip = await storage.compress(compressionLevel: level);
+        var storage2 = StorageZip.fromCompressed(zip);
+        expect(storage2.listFilesPaths()..sort(),
+            equals(['dir/a.txt', 'dir/sub/b.txt']),
+            reason: 'Zip level: $level');
+        expect(await storage2.getFile('dir/sub', 'b.txt')!.getContentAsString(),
+            equals('Hello B'));
+      }
+
+      expect(() => storage.compress(compressionLevel: 10),
+          throwsA(isA<StateError>()));
+
+      var tarStorage = StorageTarGzip();
+      tarStorage.addFile('dir', 'a.txt', 'Hello A' * 100);
+
+      for (var level in [0, 1, 9]) {
+        var data = await tarStorage.compress(compressionLevel: level);
+        var storage2 = StorageTarGzip.fromCompressed(data);
+        expect(storage2.listFilesPaths(), equals(['dir/a.txt']),
+            reason: 'Tar+Gzip level: $level');
+        expect(await storage2.getFile('dir', 'a.txt')!.getContentAsString(),
+            equals('Hello A' * 100));
+      }
+
+      expect(() => tarStorage.compress(compressionLevel: 10),
+          throwsA(isA<StateError>()));
+    });
+
+    test('fromArquive', () async {
+      var storage = StorageZip();
+      storage.addFile('x', 'y.txt', 'XY');
+      var zip = await storage.compress();
+
+      var archive = ZipDecoder().decodeBytes(zip);
+
+      var fromZip = StorageZip.fromArquive(archive);
+      expect(fromZip.listFilesPaths(), equals(['x/y.txt']));
+
+      var fromTar = StorageTarGzip.fromArquive(archive);
+      expect(fromTar.listFilesPaths(), equals(['x/y.txt']));
+      expect(await fromTar.getFile('x', 'y.txt')!.getContentAsString(),
+          equals('XY'));
     });
   });
 }

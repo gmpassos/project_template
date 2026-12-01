@@ -1,3 +1,20 @@
+## 1.1.2
+
+- `StorageTarGzip`: detect Gzip by its magic bytes when decoding.
+  - Fix plain (uncompressed) `.tar` templates being read as empty with `archive: ^4.6.0`,
+    whose decoders no longer throw on non-Gzip data by default.
+- `Template.version`: fixed to match the package version (was `1.0.0`).
+
+- args: ^2.7.0
+- collection: ^1.19.1
+- yaml: ^3.1.4
+- async_extension: ^1.2.25
+- archive: ^4.7.1
+
+- test: ^1.33.0
+- dependency_validator: ^5.1.0
+- coverage: ^1.16.2
+
 ## 1.1.1
 
 - Fix usage of `archive: ^4.0.4`.

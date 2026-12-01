@@ -10,7 +10,8 @@ import 'project_template_storage.dart';
 
 /// A Template tree.
 class Template {
-  static const String version = '1.0.0';
+  /// The package version (kept in sync with `pubspec.yaml`, checked by test).
+  static const String version = '1.1.2';
 
   final Set<TemplateEntry> _entries = <TemplateEntry>{};
 
