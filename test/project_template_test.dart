@@ -393,6 +393,63 @@ content: "Hello!"
     });
   });
 
+  group('Template extra', () {
+    test('from / toString / errors', () {
+      var template = Template([
+        TemplateEntry('d', 'a-___name___.txt', 'text', 'Hi ___user/0___!'),
+      ]);
+      expect(template.toString(), equals('Template{entries: 1}'));
+
+      var encoded = template.toJsonEncoded();
+      // Compared by JSON: `==` also checks `runtimeType`, and a decoded
+      // entry is a `TemplateEntry<dynamic>` while this one is `<String>`.
+      expect(Template.from(encoded).toJsonMap(), equals(template.toJsonMap()));
+      expect(Template.from(template), same(template));
+      expect(() => Template.from(123), throwsA(isA<StateError>()));
+
+      var entryJson = dart_convert.json.encode(template.toJsonMap().first);
+      var entry = TemplateEntry.from(entryJson);
+      expect(entry.path, equals('d/a-___name___.txt'));
+      expect(entry.toString(), contains('a-___name___.txt'));
+      expect(TemplateEntry.from(entry), same(entry));
+      expect(() => TemplateEntry.from(123), throwsA(isA<StateError>()));
+
+      expect(
+          () => template.checkDefinedVariables({}), throwsA(isA<StateError>()));
+
+      // Nested variable path through a Map and a List index:
+      var resolved = template.resolve({
+        'name': 'x',
+        'user': ['Bob'],
+      });
+      var e = resolved.getEntryByPath('d/a-x.txt')!;
+      expect(e.contentAsString, equals('Hi Bob!'));
+    });
+
+    test('TemplateEntry content conversions', () {
+      var list = TemplateEntry('', 'l.bin', 'bin', <int>[104, 105]);
+      expect(list.contentAsString, equals('hi'));
+      expect(list.contentAsBytes, equals([104, 105]));
+
+      var iter = TemplateEntry('', 'i.bin', 'bin', [104, 105].map((b) => b));
+      expect(iter.contentAsString, equals('hi'));
+      expect(iter.contentAsBytes, equals([104, 105]));
+
+      var other = TemplateEntry('', 'n.txt', 'text', 42);
+      expect(other.contentAsString, equals('42'));
+      expect(other.contentAsBytes, equals('42'.codeUnits));
+    });
+
+    test('saveTo with sub path', () async {
+      var template = Template([TemplateEntry('d', 'f.txt', 'text', 'F')]);
+      var storage = StorageMemory();
+      var saved = await template.saveTo(storage, 'out');
+      expect(saved, equals(['out/d/f.txt']));
+      expect(await storage.getFile('out/d', 'f.txt')!.getContentAsString(),
+          equals('F'));
+    });
+  });
+
   group('Storage', () {
     setUp(() {});
 
@@ -526,6 +583,27 @@ content: "Hello!"
 
       expect(() => tarStorage.compress(compressionLevel: 10),
           throwsA(isA<StateError>()));
+    });
+
+    test('damaged data throws', () async {
+      var storage = StorageZip();
+      storage.addFile('dir', 'a.txt', 'Hello A' * 100);
+
+      var zip = await storage.compress();
+      var tarGz =
+          await StorageTarGzip.fromArquive(ZipDecoder().decodeBytes(zip))
+              .compress();
+
+      // Not an archive at all (e.g. an HTML error page saved as template):
+      var html = Uint8List.fromList('<html>Not Found</html>'.codeUnits);
+      expect(() => StorageZip.fromCompressed(html), throwsA(anything));
+      expect(() => StorageTarGzip.fromCompressed(html), throwsA(anything));
+
+      // Truncated downloads:
+      var zipCut = Uint8List.sublistView(zip, 0, zip.length ~/ 2);
+      expect(() => StorageZip.fromCompressed(zipCut), throwsA(anything));
+      var tarGzCut = Uint8List.sublistView(tarGz, 0, tarGz.length ~/ 2);
+      expect(() => StorageTarGzip.fromCompressed(tarGzCut), throwsA(anything));
     });
 
     test('fromArquive', () async {

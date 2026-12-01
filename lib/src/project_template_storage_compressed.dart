@@ -32,7 +32,10 @@ class _StorageCompressorZip extends StorageCompressor {
 
   @override
   Archive decompressArquive(Uint8List compressedArquive) =>
-      ZipDecoder().decodeBytes(compressedArquive);
+      // Strict decoding: since `archive: 4.6.0` damaged data is silently
+      // decoded as partial/empty output unless `verify`/`throwOnError` is set.
+      ZipDecoder()
+          .decodeBytes(compressedArquive, verify: true, throwOnError: true);
 
   @override
   bool isValidCompressionLevel(int compressionLevel) =>
@@ -93,8 +96,12 @@ class _StorageCompressorTarGzip extends StorageCompressor {
     // throwing for non-Gzip input: since `archive: 4.6.0` decoders no longer
     // throw on damaged/unexpected data by default (they return partial or
     // empty output), so a plain `Tar` would silently decode to no files.
-    var tarData = _isGzip(data) ? GZipDecoder().decodeBytes(data) : data;
-    return TarDecoder().decodeBytes(tarData);
+    // For the same reason both decoders run strict (`verify`/`throwOnError`),
+    // so a truncated or damaged template fails instead of loading partially.
+    var tarData = _isGzip(data)
+        ? GZipDecoder().decodeBytes(data, verify: true, throwOnError: true)
+        : data;
+    return TarDecoder().decodeBytes(tarData, verify: true, throwOnError: true);
   }
 
   /// Returns `true` if [data] starts with the Gzip magic bytes (`0x1f 0x8b`).

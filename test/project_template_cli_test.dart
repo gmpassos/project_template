@@ -77,6 +77,8 @@ void main() {
       var exampleDir = getExampleDirectoryPath();
       var tempDir =
           Directory.systemTemp.createTempSync('project_template-test');
+      // Clean up even when an `expect` below fails:
+      addTearDown(() => tempDir.deleteSync(recursive: true));
       var tarPath = pack_path.join(tempDir.path, 'test-template.tar');
 
       var console = <String>[];
@@ -84,15 +86,19 @@ void main() {
         ..addCommand(CommandPrepare(cliTitle, (o) => console.add('$o')))
         ..addCommand(CommandInfo(cliTitle, (o) => console.add('$o')));
 
-      var prepared = await commandRunner
-          .runArgsLine('prepare -d $exampleDir/template-example -o $tarPath');
+      // Arguments as a list, so a temp path with spaces stays one argument:
+      var prepared = await commandRunner.run([
+        'prepare',
+        '-d',
+        '$exampleDir/template-example',
+        '-o',
+        tarPath,
+      ]);
       expect(prepared, isTrue);
 
       console.clear();
       // Entries: 8 from the directory (`.DS_Store` included).
       await _testCommandInfoTemplate(commandRunner, console, tarPath, 8);
-
-      tempDir.deleteSync(recursive: true);
     });
   });
 
