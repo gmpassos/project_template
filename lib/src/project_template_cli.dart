@@ -56,8 +56,11 @@ abstract class CommandBase extends Command<bool> {
 }
 
 abstract class CommandTemplateBase extends CommandBase {
-  CommandTemplateBase(super.cliTitle, super.consolePrinter,
-      {bool allowIgnoreOptions = true}) {
+  CommandTemplateBase(
+    super.cliTitle,
+    super.consolePrinter, {
+    bool allowIgnoreOptions = true,
+  }) {
     if (allowIgnoreOptions) {
       argParser.addMultiOption(
         'ignore',
@@ -104,8 +107,11 @@ abstract class CommandTemplateBase extends CommandBase {
     }
   }
 
-  Future<Template> loadTemplate(String templatePath,
-      {List<String>? ignorePath, List<Pattern>? ignoreRegexp}) async {
+  Future<Template> loadTemplate(
+    String templatePath, {
+    List<String>? ignorePath,
+    List<Pattern>? ignoreRegexp,
+  }) async {
     var templatePathLC = templatePath.toLowerCase();
 
     if (templatePathLC.endsWith('.json')) {
@@ -121,22 +127,38 @@ abstract class CommandTemplateBase extends CommandBase {
       var file = File(templatePath);
       var storage = StorageZip.fromCompressed(file.readAsBytesSync());
       return await _loadTemplateFromStorage(
-          storage, templatePath, ignorePath, ignoreRegexp);
+        storage,
+        templatePath,
+        ignorePath,
+        ignoreRegexp,
+      );
     } else if (templatePathLC.endsWith('.tar') ||
         templatePathLC.endsWith('.tar.gz')) {
       var file = File(templatePath);
       var storage = StorageTarGzip.fromCompressed(file.readAsBytesSync());
       return await _loadTemplateFromStorage(
-          storage, templatePath, ignorePath, ignoreRegexp);
+        storage,
+        templatePath,
+        ignorePath,
+        ignoreRegexp,
+      );
     } else {
       var storage = StorageIO.directoryPath(templatePath);
       return await _loadTemplateFromStorage(
-          storage, storage.root.path, ignorePath, ignoreRegexp);
+        storage,
+        storage.root.path,
+        ignorePath,
+        ignoreRegexp,
+      );
     }
   }
 
-  Future<Template> _loadTemplateFromStorage(Storage storage, String storagePath,
-      List<String>? ignorePath, List<Pattern>? ignoreRegexp) async {
+  Future<Template> _loadTemplateFromStorage(
+    Storage storage,
+    String storagePath,
+    List<String>? ignorePath,
+    List<Pattern>? ignoreRegexp,
+  ) async {
     if (ignorePath != null) {
       storage.ignorePaths.addAll(ignorePath);
     }
@@ -169,13 +191,12 @@ class CommandInfo extends CommandTemplateBase {
   final String name = 'info';
 
   CommandInfo(super.cliTitle, super.consolePrinter)
-      : super(allowIgnoreOptions: false) {
+    : super(allowIgnoreOptions: false) {
     argParser.addOption(
       'template',
       abbr: 't',
       help: 'Template to use.',
-      valueHelp:
-          './template_dir|template.yaml|template.json|template.zip|template.tar.gz',
+      valueHelp: './template_dir|template.yaml|template.json|template.zip|template.tar.gz',
     );
   }
 
@@ -226,8 +247,7 @@ class CommandCreate extends CommandTemplateBase {
       'template',
       abbr: 't',
       help: 'Template to use.',
-      valueHelp:
-          './template_dir|template.yaml|template.json|template.zip|template.tar.gz',
+      valueHelp: './template_dir|template.yaml|template.json|template.zip|template.tar.gz',
     );
 
     argParser.addOption(
@@ -293,8 +313,10 @@ class CommandCreate extends CommandTemplateBase {
     }
 
     if (properties.isEmpty) {
-      log('WARNING',
-          'Empty template properties. Use `-p varName=X` to define properties/variables.');
+      log(
+        'WARNING',
+        'Empty template properties. Use `-p varName=X` to define properties/variables.',
+      );
     }
 
     if (hasError) {
@@ -305,8 +327,11 @@ class CommandCreate extends CommandTemplateBase {
 
     printToConsole('\nTEMPLATE:\n  $templatePath');
 
-    var template = await loadTemplate(templatePath!,
-        ignorePath: ignore, ignoreRegexp: regexp);
+    var template = await loadTemplate(
+      templatePath!,
+      ignorePath: ignore,
+      ignoreRegexp: regexp,
+    );
 
     showTemplateInfos(template);
 
@@ -426,8 +451,11 @@ class CommandPrepare extends CommandTemplateBase {
 
     printToConsole('\nTEMPLATE:\n  $directory');
 
-    var template = await loadTemplate(directory!,
-        ignorePath: ignore, ignoreRegexp: regexp);
+    var template = await loadTemplate(
+      directory!,
+      ignorePath: ignore,
+      ignoreRegexp: regexp,
+    );
 
     printToConsole('\nENTRIES(${template.length}):');
     for (var e in template.entriesPaths) {
@@ -478,7 +506,8 @@ class CommandPrepare extends CommandTemplateBase {
     }
 
     printToConsole(
-        '\n-- Saved Template> size: ${outputFile.lengthSync()} ; path: ${outputFile.path}\n');
+      '\n-- Saved Template> size: ${outputFile.lengthSync()} ; path: ${outputFile.path}\n',
+    );
 
     return true;
   }

@@ -30,7 +30,9 @@ void main() {
       expect(lBytes, equals([120, 121]));
 
       expect(
-          await storage.readFileContent('d', 'list.bin'), equals([120, 121]));
+        await storage.readFileContent('d', 'list.bin'),
+        equals([120, 121]),
+      );
       expect(await s.getType(), equals('text/plain'));
       expect(await b.getType(), equals('application/octet-stream'));
 
@@ -72,8 +74,10 @@ void main() {
       storage.addFile('src', 'h.txt', 'H');
       var saved = await storage.getFile('src', 'h.txt')!.saveAt('out');
       expect(saved, equals('out/src/h.txt'));
-      expect(await storage.getFile('out/src', 'h.txt')!.getContentAsString(),
-          equals('H'));
+      expect(
+        await storage.getFile('out/src', 'h.txt')!.getContentAsString(),
+        equals('H'),
+      );
 
       expect(storage.removeFile('src', 'h.txt'), isTrue);
       expect(storage.removeFile('src', 'h.txt'), isFalse);
@@ -96,9 +100,14 @@ void main() {
       expect(storage.root.path, equals(pack_path.join(tempDir.path, 'root')));
 
       var saved = await storage.saveFileContent(
-          'a/b', 'f.txt', Uint8List.fromList('Hi'.codeUnits));
-      expect(saved,
-          equals(pack_path.join(tempDir.path, 'root', 'a', 'b', 'f.txt')));
+        'a/b',
+        'f.txt',
+        Uint8List.fromList('Hi'.codeUnits),
+      );
+      expect(
+        saved,
+        equals(pack_path.join(tempDir.path, 'root', 'a', 'b', 'f.txt')),
+      );
 
       // A file at the storage root (parent == root):
       await storage.saveFileContent('', 'r.txt', Uint8List.fromList([65]));
@@ -114,8 +123,10 @@ void main() {
 
     test('toRelativeDirectory outside root', () {
       var storage = StorageIO(tempDir);
-      expect(() => storage.toRelativeDirectory('/other/path/x'),
-          throwsA(isA<StateError>()));
+      expect(
+        () => storage.toRelativeDirectory('/other/path/x'),
+        throwsA(isA<StateError>()),
+      );
     });
 
     test('saveFileContent failure returns null', () async {
@@ -123,8 +134,11 @@ void main() {
       var blocker = File(pack_path.join(tempDir.path, 'blocker'))
         ..writeAsStringSync('x');
       var storage = StorageIO(Directory(blocker.path));
-      var saved =
-          await storage.saveFileContent('d', 'f.txt', Uint8List.fromList([1]));
+      var saved = await storage.saveFileContent(
+        'd',
+        'f.txt',
+        Uint8List.fromList([1]),
+      );
       expect(saved, isNull);
     });
   });

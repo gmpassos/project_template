@@ -75,8 +75,9 @@ void main() {
     // `archive: ^4.6.0`, where non-Gzip data no longer throws on decode).
     test('info prepared template .tar', () async {
       var exampleDir = getExampleDirectoryPath();
-      var tempDir =
-          Directory.systemTemp.createTempSync('project_template-test');
+      var tempDir = Directory.systemTemp.createTempSync(
+        'project_template-test',
+      );
       // Clean up even when an `expect` below fails:
       addTearDown(() => tempDir.deleteSync(recursive: true));
       var tarPath = pack_path.join(tempDir.path, 'test-template.tar');
@@ -106,9 +107,10 @@ void main() {
     setUp(() {});
 
     CommandRunner createCommandRunner(List<String> consoleOutput) =>
-        CommandRunner<bool>(executableName, executableDesc)
-          ..addCommand(
-              CommandPrepare(cliTitle, (o) => consoleOutput.add('$o')));
+        CommandRunner<bool>(
+          executableName,
+          executableDesc,
+        )..addCommand(CommandPrepare(cliTitle, (o) => consoleOutput.add('$o')));
 
     test('prepare -h', () async {
       var console = <String>[];
@@ -198,15 +200,21 @@ void main() {
       await _testCreateProject(createCommandRunner, 'yaml', 'zip');
     });
 
-    test('create example/template-example .zip -> zip [no properties error]',
-        () async {
-      await _testCreateProject(createCommandRunner, 'zip', 'zip', true);
-    });
+    test(
+      'create example/template-example .zip -> zip [no properties error]',
+      () async {
+        await _testCreateProject(createCommandRunner, 'zip', 'zip', true);
+      },
+    );
   });
 }
 
-Future<void> _testCommandInfoTemplate(CommandRunner<dynamic> commandRunner,
-    List<String> console, String templatePath, int entriesSize) async {
+Future<void> _testCommandInfoTemplate(
+  CommandRunner<dynamic> commandRunner,
+  List<String> console,
+  String templatePath,
+  int entriesSize,
+) async {
   var argsLine = 'info -t $templatePath';
 
   print('COMMAND: $argsLine');
@@ -235,10 +243,11 @@ Future<void> _testCommandInfoTemplate(CommandRunner<dynamic> commandRunner,
 }
 
 Future<void> _testPrepareTemplate(
-    CommandRunner<dynamic> Function(List<String> consoleOutput)
-        createCommandRunner,
-    String ext,
-    String format) async {
+  CommandRunner<dynamic> Function(List<String> consoleOutput)
+  createCommandRunner,
+  String ext,
+  String format,
+) async {
   var exampleDir = getExampleDirectoryPath();
 
   var directoryPath = '$exampleDir/template-example';
@@ -251,16 +260,23 @@ Future<void> _testPrepareTemplate(
   var commandRunner = createCommandRunner(console);
 
   await _testCommandPrepareTemplate(
-      commandRunner, console, directoryPath, templateOutput, 8, format);
+    commandRunner,
+    console,
+    directoryPath,
+    templateOutput,
+    8,
+    format,
+  );
 }
 
 Future<void> _testCommandPrepareTemplate(
-    CommandRunner<dynamic> commandRunner,
-    List<String> console,
-    String directoryPath,
-    String outputPath,
-    int entriesSize,
-    String format) async {
+  CommandRunner<dynamic> commandRunner,
+  List<String> console,
+  String directoryPath,
+  String outputPath,
+  int entriesSize,
+  String format,
+) async {
   var argsLine = 'prepare -d $directoryPath -o $outputPath';
 
   print('COMMAND: $argsLine');
@@ -296,18 +312,20 @@ Future<void> _testCommandPrepareTemplate(
 }
 
 Future<void> _testCreateProject(
-    CommandRunner<dynamic> Function(List<String> consoleOutput)
-        createCommandRunner,
-    String templateExt,
-    String outputExt,
-    [bool noProperties = false]) async {
+  CommandRunner<dynamic> Function(List<String> consoleOutput)
+  createCommandRunner,
+  String templateExt,
+  String outputExt, [
+  bool noProperties = false,
+]) async {
   var exampleDir = getExampleDirectoryPath();
 
   var templatePath = '$exampleDir/template-example';
   if (templateExt.isNotEmpty) templatePath += '.$templateExt';
 
-  var tempDir =
-      Directory.systemTemp.createTempSync('project_template-test').absolute;
+  var tempDir = Directory.systemTemp
+      .createTempSync('project_template-test')
+      .absolute;
 
   var templateOutput = pack_path.join(tempDir.path, 'test-project-out');
   if (outputExt.isNotEmpty) templateOutput += '.$outputExt';
@@ -334,20 +352,28 @@ Future<void> _testCreateProject(
   var console = <String>[];
   var commandRunner = createCommandRunner(console);
 
-  await _testCommandCreateProject(commandRunner, console, templatePath,
-      properties, templateOutput, entriesSize, tempDir);
+  await _testCommandCreateProject(
+    commandRunner,
+    console,
+    templatePath,
+    properties,
+    templateOutput,
+    entriesSize,
+    tempDir,
+  );
 
   tempDir.deleteSync();
 }
 
 Future<void> _testCommandCreateProject(
-    CommandRunner<dynamic> commandRunner,
-    List<String> console,
-    String templatePath,
-    Map<String, String> properties,
-    String outputPath,
-    int entriesSize,
-    Directory directoryScope) async {
+  CommandRunner<dynamic> commandRunner,
+  List<String> console,
+  String templatePath,
+  Map<String, String> properties,
+  String outputPath,
+  int entriesSize,
+  Directory directoryScope,
+) async {
   var args = 'create -t $templatePath -o $outputPath'.splitArgs();
 
   for (var e in properties.entries) {

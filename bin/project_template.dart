@@ -20,8 +20,13 @@ void main(List<String> args) async {
         ..addCommand(CommandCreate(cliTitle, _consolePrinter))
         ..addCommand(CommandPrepare(cliTitle, _consolePrinter));
 
-  commandRunner.argParser.addFlag('version',
-      abbr: 'v', negatable: false, defaultsTo: false, help: 'Show version.');
+  commandRunner.argParser.addFlag(
+    'version',
+    abbr: 'v',
+    negatable: false,
+    defaultsTo: false,
+    help: 'Show version.',
+  );
 
   {
     var argsResult = commandRunner.argParser.parse(args);

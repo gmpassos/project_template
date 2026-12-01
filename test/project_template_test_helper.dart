@@ -27,7 +27,8 @@ bool isFileInDirectory(Directory parentDir, File file) {
 void deleteFile(Directory directoryScope, File file, {bool verbose = true}) {
   if (!isFileInDirectory(directoryScope, file)) {
     throw StateError(
-        "File out of directory scope! directoryScope: $directoryScope ; file: $file");
+      "File out of directory scope! directoryScope: $directoryScope ; file: $file",
+    );
   }
 
   if (FileSystemEntity.isDirectorySync(file.path)) {
@@ -50,8 +51,12 @@ void deleteFile(Directory directoryScope, File file, {bool verbose = true}) {
   }
 }
 
-void deleteDirectory(Directory directoryScope, Directory dir,
-    {bool recursive = false, bool verbose = true}) {
+void deleteDirectory(
+  Directory directoryScope,
+  Directory dir, {
+  bool recursive = false,
+  bool verbose = true,
+}) {
   var files = dir.listSync(recursive: recursive, followLinks: false);
 
   for (var f in files) {

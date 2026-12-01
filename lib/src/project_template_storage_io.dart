@@ -12,14 +12,14 @@ class StorageIO extends Storage {
   StorageIO(Directory root) : root = root.absolute;
 
   StorageIO.directoryPath(String directoryPath)
-      : this(Directory(directoryPath));
+    : this(Directory(directoryPath));
 
   StorageIO.directory(Directory directory, [String? subPath])
-      : this(
-          subPath == null
-              ? directory
-              : Directory(pack_path.join(directory.absolute.path, subPath)),
-        );
+    : this(
+        subPath == null
+            ? directory
+            : Directory(pack_path.join(directory.absolute.path, subPath)),
+      );
 
   @override
   String toAbsoluteDirectory(String directory) =>
@@ -37,7 +37,8 @@ class StorageIO extends Storage {
         dirParts.removeAt(0);
       } else {
         throw StateError(
-            'Not an absolute path from this storage: `$absoluteDirectory` NOT AT `$root`');
+          'Not an absolute path from this storage: `$absoluteDirectory` NOT AT `$root`',
+        );
       }
     }
 
@@ -50,9 +51,11 @@ class StorageIO extends Storage {
     var files = root.listSync(recursive: true);
     var list = files
         .where((f) => !isIgnoredPath(f.path) && !isIgnoredFile(f.path))
-        .map((f) => FileSystemEntity.isDirectorySync(f.path)
-            ? null
-            : FileStorage.fromAbsolutePath(this, f.path))
+        .map(
+          (f) => FileSystemEntity.isDirectorySync(f.path)
+              ? null
+              : FileStorage.fromAbsolutePath(this, f.path),
+        )
         .whereType<FileStorage>()
         .toList();
     return list;
@@ -72,7 +75,10 @@ class StorageIO extends Storage {
 
   @override
   Future<String?> saveFileContent(
-      String directoryPath, String name, Uint8List content) async {
+    String directoryPath,
+    String name,
+    Uint8List content,
+  ) async {
     var file = _resolveFile(directoryPath, name);
     try {
       root.createSync(recursive: true);
