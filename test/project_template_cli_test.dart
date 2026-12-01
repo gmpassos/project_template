@@ -69,6 +69,37 @@ void main() {
 
       await _testCommandInfoTemplate(commandRunner, console, templatePath, 7);
     });
+
+    // Round-trip through a plain (uncompressed) `.tar`: `prepare` writes it
+    // and `info` must read all its entries back (regression for
+    // `archive: ^4.6.0`, where non-Gzip data no longer throws on decode).
+    test('info prepared template .tar', () async {
+      var exampleDir = getExampleDirectoryPath();
+      var tempDir =
+          Directory.systemTemp.createTempSync('project_template-test');
+      // Clean up even when an `expect` below fails:
+      addTearDown(() => tempDir.deleteSync(recursive: true));
+      var tarPath = pack_path.join(tempDir.path, 'test-template.tar');
+
+      var console = <String>[];
+      var commandRunner = CommandRunner<bool>(executableName, executableDesc)
+        ..addCommand(CommandPrepare(cliTitle, (o) => console.add('$o')))
+        ..addCommand(CommandInfo(cliTitle, (o) => console.add('$o')));
+
+      // Arguments as a list, so a temp path with spaces stays one argument:
+      var prepared = await commandRunner.run([
+        'prepare',
+        '-d',
+        '$exampleDir/template-example',
+        '-o',
+        tarPath,
+      ]);
+      expect(prepared, isTrue);
+
+      console.clear();
+      // Entries: 8 from the directory (`.DS_Store` included).
+      await _testCommandInfoTemplate(commandRunner, console, tarPath, 8);
+    });
   });
 
   group('CommandPrepare', () {

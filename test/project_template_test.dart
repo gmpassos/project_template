@@ -2,6 +2,7 @@ import 'dart:convert' as dart_convert;
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:archive/archive.dart' show ZipDecoder;
 import 'package:path/path.dart' as pack_path;
 import 'package:project_template/project_template.dart';
 import 'package:test/test.dart';
@@ -9,6 +10,14 @@ import 'package:test/test.dart';
 import 'project_template_test_helper.dart';
 
 void main() {
+  test('Template.version matches pubspec.yaml', () {
+    var pubspec = File('pubspec.yaml').readAsStringSync();
+    var match =
+        RegExp(r'^version:\s*(\S+)', multiLine: true).firstMatch(pubspec);
+    expect(match, isNotNull);
+    expect(Template.version, equals(match!.group(1)));
+  });
+
   group('TemplateEntry', () {
     setUp(() {});
 
@@ -384,6 +393,63 @@ content: "Hello!"
     });
   });
 
+  group('Template extra', () {
+    test('from / toString / errors', () {
+      var template = Template([
+        TemplateEntry('d', 'a-___name___.txt', 'text', 'Hi ___user/0___!'),
+      ]);
+      expect(template.toString(), equals('Template{entries: 1}'));
+
+      var encoded = template.toJsonEncoded();
+      // Compared by JSON: `==` also checks `runtimeType`, and a decoded
+      // entry is a `TemplateEntry<dynamic>` while this one is `<String>`.
+      expect(Template.from(encoded).toJsonMap(), equals(template.toJsonMap()));
+      expect(Template.from(template), same(template));
+      expect(() => Template.from(123), throwsA(isA<StateError>()));
+
+      var entryJson = dart_convert.json.encode(template.toJsonMap().first);
+      var entry = TemplateEntry.from(entryJson);
+      expect(entry.path, equals('d/a-___name___.txt'));
+      expect(entry.toString(), contains('a-___name___.txt'));
+      expect(TemplateEntry.from(entry), same(entry));
+      expect(() => TemplateEntry.from(123), throwsA(isA<StateError>()));
+
+      expect(
+          () => template.checkDefinedVariables({}), throwsA(isA<StateError>()));
+
+      // Nested variable path through a Map and a List index:
+      var resolved = template.resolve({
+        'name': 'x',
+        'user': ['Bob'],
+      });
+      var e = resolved.getEntryByPath('d/a-x.txt')!;
+      expect(e.contentAsString, equals('Hi Bob!'));
+    });
+
+    test('TemplateEntry content conversions', () {
+      var list = TemplateEntry('', 'l.bin', 'bin', <int>[104, 105]);
+      expect(list.contentAsString, equals('hi'));
+      expect(list.contentAsBytes, equals([104, 105]));
+
+      var iter = TemplateEntry('', 'i.bin', 'bin', [104, 105].map((b) => b));
+      expect(iter.contentAsString, equals('hi'));
+      expect(iter.contentAsBytes, equals([104, 105]));
+
+      var other = TemplateEntry('', 'n.txt', 'text', 42);
+      expect(other.contentAsString, equals('42'));
+      expect(other.contentAsBytes, equals('42'.codeUnits));
+    });
+
+    test('saveTo with sub path', () async {
+      var template = Template([TemplateEntry('d', 'f.txt', 'text', 'F')]);
+      var storage = StorageMemory();
+      var saved = await template.saveTo(storage, 'out');
+      expect(saved, equals(['out/d/f.txt']));
+      expect(await storage.getFile('out/d', 'f.txt')!.getContentAsString(),
+          equals('F'));
+    });
+  });
+
   group('Storage', () {
     setUp(() {});
 
@@ -458,6 +524,102 @@ content: "Hello!"
 
       await _testCompressed(
           compressed, (d) => StorageTarGzip.fromCompressed(d));
+    });
+
+    test('tar (uncompressed)', () async {
+      var tarGzFile = File(pack_path.join(
+        getExampleDirectoryPath(),
+        'template-example.tar.gz',
+      ));
+
+      var storage = StorageTarGzip.fromCompressed(tarGzFile.readAsBytesSync());
+
+      // `compressionLevel: 0` produces a plain tar, without Gzip.
+      var tarData = await storage.compress(compressionLevel: 0);
+      // A plain tar does not start with the Gzip magic bytes (0x1f 0x8b):
+      expect(tarData.take(2).toList(), isNot(equals([0x1f, 0x8b])));
+
+      // Decoding must fall back to plain tar when the data is not Gzip.
+      var storage2 = StorageTarGzip.fromCompressed(tarData);
+      expect(storage2.listFilesPaths()..sort(),
+          equals(storage.listFilesPaths()..sort()));
+
+      var readme = storage2.getFile('___project_name_dir___', 'README.md')!;
+      var readmeOriginal =
+          storage.getFile('___project_name_dir___', 'README.md')!;
+      expect(await readme.getContentAsString(),
+          equals(await readmeOriginal.getContentAsString()));
+    });
+
+    test('zip/tar+gzip compression levels', () async {
+      var storage = StorageZip();
+      storage.addFile('dir', 'a.txt', 'Hello A' * 100);
+      storage.addFile('dir/sub', 'b.txt', 'Hello B');
+
+      for (var level in [-1, 0, 1, 9]) {
+        var zip = await storage.compress(compressionLevel: level);
+        var storage2 = StorageZip.fromCompressed(zip);
+        expect(storage2.listFilesPaths()..sort(),
+            equals(['dir/a.txt', 'dir/sub/b.txt']),
+            reason: 'Zip level: $level');
+        expect(await storage2.getFile('dir/sub', 'b.txt')!.getContentAsString(),
+            equals('Hello B'));
+      }
+
+      expect(() => storage.compress(compressionLevel: 10),
+          throwsA(isA<StateError>()));
+
+      var tarStorage = StorageTarGzip();
+      tarStorage.addFile('dir', 'a.txt', 'Hello A' * 100);
+
+      for (var level in [0, 1, 9]) {
+        var data = await tarStorage.compress(compressionLevel: level);
+        var storage2 = StorageTarGzip.fromCompressed(data);
+        expect(storage2.listFilesPaths(), equals(['dir/a.txt']),
+            reason: 'Tar+Gzip level: $level');
+        expect(await storage2.getFile('dir', 'a.txt')!.getContentAsString(),
+            equals('Hello A' * 100));
+      }
+
+      expect(() => tarStorage.compress(compressionLevel: 10),
+          throwsA(isA<StateError>()));
+    });
+
+    test('damaged data throws', () async {
+      var storage = StorageZip();
+      storage.addFile('dir', 'a.txt', 'Hello A' * 100);
+
+      var zip = await storage.compress();
+      var tarGz =
+          await StorageTarGzip.fromArquive(ZipDecoder().decodeBytes(zip))
+              .compress();
+
+      // Not an archive at all (e.g. an HTML error page saved as template):
+      var html = Uint8List.fromList('<html>Not Found</html>'.codeUnits);
+      expect(() => StorageZip.fromCompressed(html), throwsA(anything));
+      expect(() => StorageTarGzip.fromCompressed(html), throwsA(anything));
+
+      // Truncated downloads:
+      var zipCut = Uint8List.sublistView(zip, 0, zip.length ~/ 2);
+      expect(() => StorageZip.fromCompressed(zipCut), throwsA(anything));
+      var tarGzCut = Uint8List.sublistView(tarGz, 0, tarGz.length ~/ 2);
+      expect(() => StorageTarGzip.fromCompressed(tarGzCut), throwsA(anything));
+    });
+
+    test('fromArquive', () async {
+      var storage = StorageZip();
+      storage.addFile('x', 'y.txt', 'XY');
+      var zip = await storage.compress();
+
+      var archive = ZipDecoder().decodeBytes(zip);
+
+      var fromZip = StorageZip.fromArquive(archive);
+      expect(fromZip.listFilesPaths(), equals(['x/y.txt']));
+
+      var fromTar = StorageTarGzip.fromArquive(archive);
+      expect(fromTar.listFilesPaths(), equals(['x/y.txt']));
+      expect(await fromTar.getFile('x', 'y.txt')!.getContentAsString(),
+          equals('XY'));
     });
   });
 }

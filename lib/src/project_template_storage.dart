@@ -146,24 +146,31 @@ class _MemoryFileStore extends FileStorage {
       super.storage, super.directory, super.name, this.content)
       : super.relative();
 
+  // Each getter handles every `content` type directly. They must not delegate
+  // to each other for a type the other doesn't handle either: a `List<int>`
+  // that is not a `Uint8List` used to make them recurse forever.
+
   @override
-  FutureOr<Uint8List> getContentAsBytes() async {
+  FutureOr<Uint8List> getContentAsBytes() {
+    final content = this.content;
     if (content is Uint8List) {
       return content;
+    } else if (content is List<int>) {
+      return Uint8List.fromList(content);
     } else {
-      var s = await getContentAsString();
-      var data = dart_convert.utf8.encode(s);
-      return Uint8List.fromList(data);
+      return dart_convert.utf8.encode('$content');
     }
   }
 
   @override
-  FutureOr<String> getContentAsString() async {
+  FutureOr<String> getContentAsString() {
+    final content = this.content;
     if (content is String) {
       return content;
+    } else if (content is List<int>) {
+      return dart_convert.utf8.decode(content);
     } else {
-      var bytes = await getContentAsBytes();
-      return dart_convert.utf8.decode(bytes);
+      return '$content';
     }
   }
 }
